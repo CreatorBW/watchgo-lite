@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>WatchGo Beta – Video + Chat Assist</title>
+  <style>
+    :root{
+      --bg:#0b0f14;--panel:#111923;--muted:#93a2b8;--text:#e6eef7;--brand:#2dd4bf;--accent:#6ee7b7;--danger:#ef4444;
+      --ring: rgba(45,212,191,.35)
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#0b0f14,#0b1016);color:var(--text);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Inter,Helvetica,Arial}
+    .wrap{max-width:1200px;margin:20px auto;padding:0 16px}
+    .header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .logo{width:12px;height:12px;border-radius:50%;background:conic-gradient(from 180deg,var(--brand),var(--accent));box-shadow:0 0 24px var(--ring)}
+    h1{font-size:18px;margin:0}
+    .sub{color:var(--muted);font-size:12px}
+    .grid{display:grid;gap:16px}
+    @media(min-width:960px){.grid{grid-template-columns:1.2fr .8fr}}
+    .card{background:var(--panel);border:1px solid #1d2a39;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+    .card h2{margin:0;padding:14px 16px;border-bottom:1px solid #1b2735;font-size:14px;color:#bcd0e7}
+    .player{aspect-ratio:16/9;background:#000}
+    iframe{width:100%;height:100%;border:0}
+    .hint{padding:10px 14px;border-top:1px solid #1b2735;color:var(--muted);font-size:12px}
+    /* Chat */
+    .chat{display:flex;flex-direction:column;height:560px}
+    .msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+    .msg{max-width:85%;padding:10px 12px;border-radius:12px;white-space:pre-wrap}
+    .bot{align-self:flex-start;background:#0f1621;border:1px solid #1b2735}
+    .you{align-self:flex-end;background:#1a2533;border:1px solid #203042}
+    .meta{display:block;color:var(--muted);font-size:11px;margin-top:6px}
+    .inputbar{display:flex;gap:8px;padding:12px;border-top:1px solid #1b2735;background:#0e1520}
+    .input{flex:1;background:#0f1621;border:1px solid #1b2735;color:var(--text);padding:10px 12px;border-radius:10px;outline:none}
+    .input:focus{border-color:#22404a;box-shadow:0 0 0 3px var(--ring)}
+    .btn{background:var(--brand);color:#06251f;border:0;padding:10px 14px;border-radius:10px;font-weight:600;cursor:pointer}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .faqbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;border-top:1px solid #1b2735;background:#0e1520}
+    .chip{border:1px solid #1b2735;color:#b9c8dc;background:#0f1621;border-radius:999px;padding:6px 10px;font-size:12px;cursor:pointer}
+    .kbd{font-family:ui-monospace,Menlo,Consolas,monospace;background:#0f1621;border:1px solid #1b2735;border-radius:6px;padding:0 6px}
+    .foot{margin-top:10px;color:#7f95ad;font-size:11px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="logo"></div>
+      <div>
+        <h1>WatchGo Beta Guide</h1>
+        <div class="sub">Embedded player + transcript-aware chat assistant (no server required)</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Video Panel -->
+      <section class="card">
+        <h2>Video</h2>
+        <div class="player">
+          <iframe
+            title="WatchGo Beta Walkthrough"
+            src="https://watch.sociofyme.com/player/stg/embed/index.html#apikey=toiweba5ec9705eb7ac2c984033e061&env=stg&skipad=true&v=2.0.0&skipanalytics=false&videoid=1xb145jq4z_w"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            referrerpolicy="no-referrer-when-downgrade"
+            allowfullscreen>
+          </iframe>
+        </div>
+        <div class="hint">
+          Pro tip: if TestFlight nags for a redeem code, <span class="kbd">←</span> back to the page and hit <b>“View in TestFlight”</b> again—the flow bypasses redeem automatically.
+        </div>
+      </section>
+
+      <!-- Chat Panel -->
+      <section class="card chat" aria-live="polite">
+        <h2>Chat Assistant</h2>
+        <div id="msgs" class="msgs"></div>
+        <div class="faqbar" id="faqbar"></div>
+        <div class="inputbar">
+          <input id="q" class="input" placeholder="Ask about TestFlight, redeem code, login, upload, publish, metadata…" />
+          <button id="ask" class="btn">Send</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="foot">
+      Data policy: answers are generated strictly from the on-page transcript—no external calls, no model drift, no hallucinated rabbits out of hats.
+    </div>
+  </div>
+
+  <script>
+    // --- Source transcript (single source of truth) ---
+    const TRANSCRIPT = `Once you open the link provided, you will land on this page. Two steps, first install TestFlight, second click on View WatchGo Beta from the same page. Click on View in App Store in the Get TestFlight card as shown. On the App Store, install the TestFlight app. You are going to be asked to redeem a code. Don't worry, nothing needs to be done here. Go back to the web page we started from. Click on View in TestFlight button in View WatchGo Beta Card. Now the TestFlight will skip the redeem code option and will take you to the screen where you can install the app from. Once you are on the app, you can use your corporate credentials to login to the application. In case you get a server error, please call me on the number below anytime. Once you are logged in, you will be able to see an upload video icon and scrolling down you can see the videos filed by your particular channel teammates from TV. Videos which are all processed and ready will have a Publish to YouTube button as well. For others, they will show you the particular progress of the file. Also, for videos which are already published to YouTube will have a Open in YouTube button. To upload a video, click on upload video and select the video. You don't have to fill any metadata as it will be filled once I processes it at backend. Once video is processed, you can click on Publish to YouTube, select the channel and publish the video selecting the metadata. You won't see any meta as of now in the demo as I have uploaded a mute video. System won't be able to generate any metadata if video doesn't have vocals.`;
+
+    // Split transcript into sentences for retrieval.
+    const sentences = TRANSCRIPT
+      .replace(/\s+/g, ' ')
+      .match(/[^.?!]+[.?!]/g) || [TRANSCRIPT];
+
+    // Curated intents (fast path). Each entry pairs trigger patterns to opinionated, crisp answers.
+    const INTENTS = [
+      {
+        id: 'install',
+        triggers: [/install testflight/i, /how.*testflight/i, /get testflight/i],
+        answer: `Two steps: (1) Install TestFlight via “View in App Store” on the page. (2) Return and click “View WatchGo Beta”. That opens TestFlight to install the app.`
+      },
+      {
+        id: 'redeem',
+        triggers: [/redeem/i, /code.*testflight/i, /asking.*code/i],
+        answer: `If TestFlight asks for a redeem code, ignore it. Go back to the web page and click “View in TestFlight” on the WatchGo Beta card. It bypasses the redeem step and lands on the install screen.`
+      },
+      {
+        id: 'login',
+        triggers: [/login/i, /credentials/i, /sign ?in/i],
+        answer: `Open the app and sign in with your corporate credentials. That’s the expected auth path post-install.`
+      },
+      {
+        id: 'server',
+        triggers: [/server error/i, /error/i, /issue.*server/i],
+        answer: `If you hit a server error, the guidance says to call the number on the page. (This demo page doesn’t display a number.)`
+      },
+      {
+        id: 'upload',
+        triggers: [/upload/i, /how.*add.*video/i, /select.*video/i],
+        answer: `Tap “Upload video” and choose your file. You don’t need to enter metadata—backend processing fills it automatically.`
+      },
+      {
+        id: 'progress',
+        triggers: [/progress/i, /processing/i, /status/i],
+        answer: `On the home view, you’ll see each file’s processing progress. Items that are fully processed show a “Publish to YouTube” button.`
+      },
+      {
+        id: 'publish',
+        triggers: [/publish.*youtube/i, /post.*youtube/i, /push.*youtube/i],
+        answer: `After processing: click “Publish to YouTube”, pick the channel, and confirm metadata. Already-published items show “Open in YouTube”.`
+      },
+      {
+        id: 'metadata',
+        triggers: [/metadata/i, /auto.*meta/i, /generate.*meta/i],
+        answer: `Metadata is auto-generated by backend processing. If the source video is mute (no vocals), metadata generation won’t work—so you may see empty fields in the demo.`
+      },
+      {
+        id: 'teamfeed',
+        triggers: [/team|teammate|channel.*videos/i],
+        answer: `Scroll the app to see videos filed by your specific channel teammates from TV.`
+      }
+    ];
+
+    // Tiny retrieval: cosine-like scoring on token overlap; returns top 2 sentences.
+    function retrieveFromTranscript(q){
+      const qTokens = tokenize(q);
+      const scored = sentences.map(s => {
+        const sTokens = tokenize(s);
+        const score = overlapScore(qTokens, sTokens);
+        return {s, score};
+      }).sort((a,b)=>b.score-a.score);
+      const top = scored.filter(x=>x.score>0).slice(0,2).map(x=>x.s.trim());
+      if (top.length) return top.join(' ');
+      // If nothing overlaps, return a compact default pointing user to key flows:
+      return `Key flows: Install TestFlight → open “View WatchGo Beta” → login with corporate credentials → upload video → wait for processing → “Publish to YouTube”.`;
+    }
+
+    function tokenize(t){
+      return (t.toLowerCase().match(/[a-z0-9']+/g) || []).filter(w=>!STOP.has(w));
+    }
+    const STOP = new Set('a,an,the,and,or,but,if,then,so,to,of,for,from,in,on,at,by,with,as,be,is,are,was,were,this,that,these,those,you,your,me,my,i,we,it,app,video,videos'.split(','));
+    function overlapScore(a,b){
+      if (!a.length || !b.length) return 0;
+      const setB = new Set(b);
+      let hits = 0;
+      for (const t of a) if (setB.has(t)) hits++;
+      return hits / Math.sqrt(a.length*b.length);
+    }
+
+    // Chat plumbing
+    const msgs = document.getElementById('msgs');
+    const input = document.getElementById('q');
+    const askBtn = document.getElementById('ask');
+    const faqbar = document.getElementById('faqbar');
+
+    const FAQS = [
+      'How do I install TestFlight?',
+      'Why is TestFlight asking for a redeem code?',
+      'How do I log in?',
+      'How do I upload a video?',
+      'Where do I see progress?',
+      'How do I publish to YouTube?',
+      'Why is metadata empty?',
+      'Where are my teammates’ videos?'
+    ];
+
+    FAQS.forEach(q => {
+      const chip = document.createElement('button');
+      chip.className = 'chip';
+      chip.textContent = q;
+      chip.addEventListener('click', ()=>send(q));
+      faqbar.appendChild(chip);
+    });
+
+    function addMsg(text, who='bot'){
+      const el = document.createElement('div');
+      el.className = `msg ${who==='you'?'you':'bot'}`;
+      el.textContent = text;
+      msgs.appendChild(el);
+      msgs.scrollTop = msgs.scrollHeight;
+      return el;
+    }
+
+    function send(q){
+      if (!q) return;
+      addMsg(q, 'you');
+      input.value = '';
+      askBtn.disabled = true;
+
+      // Intent fast-path
+      let reply = null;
+      for (const intent of INTENTS){
+        if (intent.triggers.some(rx => rx.test(q))){
+          reply = intent.answer;
+          break;
+        }
+      }
+      if (!reply) reply = retrieveFromTranscript(q);
+
+      setTimeout(()=>{
+        addMsg(reply, 'bot');
+        askBtn.disabled = false;
+        input.focus();
+      }, 120); // tiny delay for UX
+    }
+
+    askBtn.addEventListener('click', ()=>send(input.value.trim()));
+    input.addEventListener('keydown', e=>{
+      if (e.key === 'Enter') send(input.value.trim());
+    });
+
+    // Warm welcome
+    addMsg(`I’m your transcript-anchored assistant. Ask me about:
+• Installing TestFlight (and skipping redeem)
+• Logging in with corporate credentials
+• Uploading videos, processing status
+• Publishing to YouTube & why metadata may be empty`);
+
+  </script>
+</body>
+</html>
